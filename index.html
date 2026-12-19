@@ -19,6 +19,10 @@ body.cam.live #vid{display:block}body.cam.pic #photo{display:block}
 #vid.mirror{transform:scaleX(-1)}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fx{pointer-events:none}
+#joy{position:fixed;left:16px;bottom:80px;width:128px;height:128px;border-radius:50%;background:rgba(4,24,14,.45);border:3px solid rgba(255,255,255,.55);touch-action:none;display:none;z-index:2}
+#joy.show{display:block}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--acc);box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
+body.editing #joy{display:none}
 #tl{position:fixed;inset:0;touch-action:none}
 body.xr{background:transparent!important}body.xr #c,body.xr #vid,body.xr #photo,body.xr #bCam,body.xr #bFlip{display:none!important}
 .aronly{display:none!important}body.xr .aronly{display:grid!important}body.xr .noar{display:none!important}
@@ -35,7 +39,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.on{background:var(--acc);color:#1a1300;border-color:var(--acc)}
 button.big{background:var(--acc);color:#1a1300;border:0;font-size:18px;font-weight:800;min-height:54px;padding:0 26px}
 button.ghost{background:transparent}
-#hint{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(4,24,14,.7);padding:7px 14px;border-radius:12px;font-size:14px;text-align:center;width:max-content;max-width:92vw;pointer-events:none}
+#hint{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top));bottom:auto!important;transform:translateX(-50%);background:rgba(4,24,14,.7);padding:7px 14px;border-radius:12px;font-size:14px;text-align:center;width:max-content;max-width:92vw;pointer-events:none}
 #toast{position:fixed;left:0;right:0;top:34%;text-align:center;font:clamp(44px,13vw,96px)/1 Anton,Impact,sans-serif;color:var(--acc);text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.6);pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s}
 #toast.show{opacity:1;transform:scale(1)}
 #toast small{display:block;font:700 18px Inter,sans-serif;color:#fff;margin-top:8px;text-shadow:0 2px 6px #000}
@@ -72,13 +76,14 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 <canvas id="c"></canvas>
 <canvas id="fx"></canvas>
 <div id="tl"></div>
+<div id="joy" aria-label="Joystick: oyuncuyu hareket ettir"><div id="knob"></div></div>
 
 <div class="top">
-  <div class="pill"><span class="sw" id="sw"></span><span><b id="lvl">1</b></span><span id="team">Rakip</span></div>
+  <div class="pill"><span class="sw" id="sw"></span><span style="flex:none"><b id="lvl">1</b></span><span id="team" style="line-height:1.15">Rakip</span></div>
   <div class="pill"><span>Gol</span><b id="score">0/3</b><span id="dots"></span></div>
 </div>
 <div id="press"><i></i></div>
-<div id="hint">Topu tutan oyuncudan parmağını sürükle: arkadaşına doğru pas, kaleye doğru şut. Kavisli çizersen falso.</div>
+<div id="hint">Joystick ile koş. Topu tutan oyuncudan parmağını sürükle: pas ya da şut.</div>
 <div id="toast"></div>
 
 <div id="edit">
@@ -127,6 +132,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   <ul class="rules" style="margin:16px 0 0">
     <li>Top kimdeyse (sarı halkalı oyuncu) ondan parmağını sürükle. Bitirdiğin yer topun gideceği yer.</li>
     <li>Pas verdiğin arkadaşınla da şut çekip gol atabilirsin.</li>
+    <li>Sol alttaki joystick ile topu tutan oyuncuyu (top yoksa kendini) koşturursun.</li>
     <li>Arkadaşına doğru sürüklersen pas, kaleye doğru sürüklersen şut.</li>
     <li>Yay çizerek sürüklersen top falsolu gider. Hızlı sürükle, sert vur.</li>
     <li>"Diz" ile kaleyi ve oyuncuları kamerada istediğin yere koy.</li>
@@ -188,7 +194,7 @@ const sun=new T.DirectionalLight(0xffffff,.75);sun.position.set(6,14,8);scene.ad
 const fx=$('fx'),fc=fx.getContext('2d');
 function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?Math.min(78,50+(1-w/h)*48):50;cam.updateProjectionMatrix();
  const d=Math.min(2,devicePixelRatio||1);fx.width=w*d;fx.height=h*d;fc.setTransform(d,0,0,d,0,0);}
-function hintPos(){const b=document.querySelector('.bar');if(b)$('hint').style.bottom=(b.offsetHeight+8)+'px';}
+function hintPos(){const b=document.querySelector('.bar');if(b)$('joy').style.bottom=(b.offsetHeight+14)+'px';}
 addEventListener('resize',()=>{resize();hintPos();});resize();
 
 const M=c=>new T.MeshLambertMaterial({color:c});
@@ -521,7 +527,7 @@ function dragMove(e){const g=hitY0(e.clientX,e.clientY);if(!g)return;
   if(drag.k==='def'){lay.defs[drag.i]=p;const d=defs[drag.i];d.x=d.hx=p.x;d.z=d.hz=p.z;}}
 }
 function setEdit(on){editing=on;document.body.classList.toggle('editing',on);$('bEdit').classList.toggle('on',on);
- $('hint').textContent=on?'Kaleyi ve oyuncuları sürükle, kaleyi iki parmakla büyüt.':'Topu tutan oyuncudan parmağını sürükle: arkadaşına doğru pas, kaleye doğru şut. Kavisli çizersen falso.';
+ $('hint').textContent=on?'Kaleyi ve oyuncuları sürükle, kaleyi iki parmakla büyüt.':'Joystick ile koş. Topu tutan oyuncudan parmağını sürükle: pas ya da şut.';
  if(on){$('camH').value=lay.camH;$('camD').value=lay.camD;$('grass').value=lay.grass;$('arS').value=lay.arS;setGS(lay.gs);resetPositions(false);}
  else{saveLay();teamHome();resetPositions(false);if(mode==='pen')penSetup();}}
 $('bEdit').onclick=()=>setEdit(!editing);$('doneEdit').onclick=()=>setEdit(false);
@@ -558,10 +564,27 @@ function begin(m){ac();$('start').classList.remove('show');mode=m;
  if(m==='2p'){turn=0;sc=[0,0];att=[0,0];res=[[],[]];buildMine(P2K[0]);buildTeam();showTurn(true);}
  else if(m==='pen'){turn=0;sc=[0,0];att=[0,0];res=[[],[]];buildTeam();penTurn(true);}
  else{buildMine(MY);showIntro(null);}
- $('hint').textContent='Topu tutan oyuncudan parmağını sürükle: arkadaşına doğru pas, kaleye doğru şut. Kavisli çizersen falso.';}
+ $('hint').textContent='Joystick ile koş. Topu tutan oyuncudan parmağını sürükle: pas ya da şut.';}
 $('go1').onclick=()=>begin('1p');$('go2').onclick=()=>begin('2p');$('goP').onclick=()=>begin('pen');
 function menu(){phase='start';$('intro').classList.remove('show');$('toast').classList.remove('show');if(editing)setEdit(false);$('start').classList.add('show');}
 $('bMenu').onclick=menu;$('inMenu').onclick=menu;
+
+/* ---------- Joystick ---------- */
+const joy={x:0,y:0,id:null},JE=$('joy'),KN=$('knob');
+function joyAt(e){const r=JE.getBoundingClientRect(),R2=r.width/2;let x=(e.clientX-r.left-R2)/R2,y=(e.clientY-r.top-R2)/R2;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}
+ joy.x=x;joy.y=y;KN.style.transform=`translate(${x*36}px,${y*36}px)`;}
+JE.addEventListener('pointerdown',e=>{ac();e.stopPropagation();try{JE.setPointerCapture(e.pointerId)}catch(_){}joy.id=e.pointerId;joyAt(e);});
+JE.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyAt(e);});
+const joyEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;KN.style.transform='';};
+JE.addEventListener('pointerup',joyEnd);JE.addEventListener('pointercancel',joyEnd);
+function joyEnt(){if(joy.id===null||Math.hypot(joy.x,joy.y)<.15||phase!=='play'||editing||mode==='pen')return null;
+ if(mine(ball.owner))return ball.owner;if(!ball.owner)return me;return null;}
+function joyMove(e,dt){const s=toScreen(new T.Vector3(e.x,0,e.z)),g=hitY0(s.x+joy.x*90,s.y+joy.y*90);if(!g)return;
+ let dx=g.x-e.x,dz=g.z-e.z;const d=Math.hypot(dx,dz);if(d<1e-3)return;dx/=d;dz/=d;
+ const mag=Math.min(1,Math.hypot(joy.x,joy.y)),sp=(e===ball.owner?5:6.2)*mag;
+ e.x=Math.max(GX-20,Math.min(GX+20,e.x+dx*sp*dt));e.z=Math.max(GZ+.6,Math.min(lay.me.z+8,e.z+dz*sp*dt));
+ e.spd=sp;e.face=Math.atan2(dx,dz);e.tx=null;
+ if(e===ball.owner)placeBallAtOwner();}
 
 /* ---------- Yapay zeka ---------- */
 function update(dt){
@@ -581,7 +604,7 @@ function update(dt){
   /* top sahipliği */
   if(ball.owner){
    placeBallAtOwner();
-   if(mine(ball.owner)){holdT+=dt;faceGoal(ball.owner);}
+   if(mine(ball.owner)){holdT+=dt;if(!joyEnt())faceGoal(ball.owner);}
   }else{
    ball.kickT+=dt;stepBall(ball,dt);
    collide();
@@ -599,7 +622,9 @@ function update(dt){
    const hs=Math.hypot(ball.v.x,ball.v.z);
    if(hs<2.5||ball.kickT>2.5){let b=1e9;for(const e of[me,...mates]){if(e.cool>0)continue;const d=Math.hypot(e.x-ball.p.x,e.z-ball.p.z);if(d<b){b=d;chaser=e;}}}
   }
+  const JE2=joyEnt();if(JE2)joyMove(JE2,dt);
   for(const e of[me,...mates]){
+   if(e===JE2)continue;
    if(e===chaser){const lead=.25;moveTo(e,ball.p.x+ball.v.x*lead,ball.p.z+ball.v.z*lead,6.2,dt);}
    else if(e===ball.owner){
     e.spd=0; // topu tutan oyuncu: parmakla yönetilir
@@ -615,6 +640,7 @@ function update(dt){
    else if(pressing&&d===nearestDef){moveTo(d,PH.x,PH.z,lv.ds*.8,dt);if(Math.hypot(d.x-PH.x,d.z-PH.z)<.75){end('x','Top kapıldı','Topu çok tuttun');ball.owner=d;}}
    else{const sx=(ball.p.x-d.hx)*.3,sz=(ball.p.z-d.hz)*.15;moveTo(d,d.hx+Math.max(-2.5,Math.min(2.5,sx)),d.hz+Math.max(-1.5,Math.min(1.5,sz)),lv.ds*.6,dt);}
    faceBall(d);
+   if(H&&phase==='play'&&H.spd>.5&&Math.hypot(d.x-H.x,d.z-H.z)<.6&&Math.random()<dt*2.5){ball.owner=d;end('x','Top kapıldı','Rakibin üstüne sürdün');}
    if(freeBall&&phase==='play'&&bd<.6&&ball.p.y<1.6&&ball.kickT>.08){ball.owner=d;ball.v.set(0,0,0);end('x','Kesildi','Rakip topu kaptı');}
   }
   updateKeeper(dt,lv);
@@ -680,6 +706,7 @@ function keeperPose(){const k=keeper,u=k.o.userData,pl=k.plan,dv=k.dive;
 
 /* ---------- Çizim ---------- */
 function drawFx(){fc.clearRect(0,0,innerWidth,innerHeight);
+ JE.classList.toggle('show',phase==='play'&&mode!=='pen'&&!editing&&!arPlacing);
  const path=pts?pts:(trailT>0?trail:null);
  if(path&&path.length>1){fc.lineCap='round';fc.lineJoin='round';fc.strokeStyle=`rgba(255,210,63,${pts?.95:trailT})`;fc.lineWidth=7;
   fc.beginPath();fc.moveTo(path[0][0],path[0][1]);for(const p of path)fc.lineTo(p[0],p[1]);fc.stroke();
@@ -714,7 +741,7 @@ async function startAR(){
   world.scale.setScalar(lay.arS);beginPlace();applyGrass();
   sess.addEventListener('end',()=>{xrOn=false;arPlacing=false;hitSrc=null;xrSession=null;reticle.visible=false;ren.xr.enabled=false;
    document.body.classList.remove('xr');world.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);world.scale.setScalar(1);
-   $('bAR').textContent='AR';$('bPlace').hidden=true;resize();placeCam();applyGrass();hintPos();$('hint').textContent='Topu tutan oyuncudan parmağını sürükle: arkadaşına doğru pas, kaleye doğru şut. Kavisli çizersen falso.';});
+   $('bAR').textContent='AR';$('bPlace').hidden=true;resize();placeCam();applyGrass();hintPos();$('hint').textContent='Joystick ile koş. Topu tutan oyuncudan parmağını sürükle: pas ya da şut.';});
  }catch(err){$('camErrTxt').textContent='AR başlatılamadı. AR için Android telefonda Chrome ve oyunun GitHub Pages adresi gerekir.';$('camErr').classList.add('show');}
 }
 function beginPlace(){arPlacing=true;world.visible=false;$('hint').textContent='Telefonu yere doğru tut. Sarı halka görününce kalenin duracağı yere dokun.';}
@@ -734,7 +761,7 @@ function loop(now,frame){const dt=Math.min(.05,(now-last)/1000);last=now;
  update(dt);ren.render(scene,cam);drawFx();}
 hintPos();
 ren.setAnimationLoop(loop);
-window.__kk={get ball(){return ball},get me(){return me},kick,release,get phase(){return phase},set phase(v){phase=v},get GZ(){return GZ},get goals(){return goals},get owner(){return ball.owner},mates,get sc(){return sc},get att(){return att},get turn(){return turn},setGS,get gs(){return lay.gs}};
+window.__kk={get ball(){return ball},get me(){return me},kick,release,get phase(){return phase},set phase(v){phase=v},get GZ(){return GZ},get goals(){return goals},get owner(){return ball.owner},mates,get sc(){return sc},get att(){return att},get turn(){return turn},joy,setGS,get gs(){return lay.gs}};
 }
 </script>
 </body>
